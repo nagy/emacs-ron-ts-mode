@@ -38,7 +38,11 @@ The supplemental layers in this package:
 
 - **Indentation** (`ron-ts-mode--indent-rules`): `treesit-simple-indent-rules`
   for struct body, map body, array, tuple, map entries. Closing delimiters
-  align to their opener's column.
+  align to their opener's column. The offset slots hold the **symbol**
+  `ron-ts-mode-indent-offset`, not a number, because the indent engine calls
+  `symbol-value` on it at indent time. Never splice the value with a
+  backquote (`treesit.el`, `treesit--simple-indent-eval`): splicing freezes
+  the offset at load time and makes the defcustom a silent no-op.
 
 - **Imenu** (`ron-ts-mode--imenu-settings`): Structs and enum variants.
 
@@ -159,15 +163,17 @@ identifiers in inline maps are errors. `b` correctly renders as
 `font-lock-warning-face` (the `ERROR` → warning rule in `highlights`). This
 is not a bug in the mode — it's what the grammar does. Documented in code.
 
-### 4. Tests: indent-offset coverage is via `let`, not real use
+### 4. Tests: indent-offset coverage (RESOLVED)
 
 Face-assertion, Imenu-name, negative-number, and engine-driven indent tests
-are in place (20/20 of the suite covers font-lock faces, Imenu names, node
+are in place (21/21 of the suite covers font-lock faces, Imenu names, node
 structure, indentation, comments).
 
-The remaining gap: `ron-ts-mode-custom-indent-offset` binds
-`ron-ts-mode-indent-offset` via `let` rather than `setq-local` on a real
-file. Consider `ert-with-temp-file` + `setq-local` to be closer to real use.
+`ron-ts-mode-custom-indent-offset` now sets the offset with `setq-local`
+after activation and runs `indent-region` on column-0 input, and
+`ron-ts-mode-indent-offset-is-not-frozen` re-indents after a second
+`setq-local`. Both fail against the old load-time-spliced rules, so the
+indent-offset regression stays caught.
 
 ### 5. Misc
 
@@ -186,7 +192,10 @@ file. Consider `ert-with-temp-file` + `setq-local` to be closer to real use.
 1. Indentation: wrapped-value and engine-driven indent tests DONE
    (`ron-ts-mode-indent-wrapped-value`, `-map-wrapped-value`,
    `-engine-unindented`, `-engine-unindented-map`); the long-multiline case
-   is covered by the engine tests.
+   is covered by the engine tests. The live `ron-ts-mode-indent-offset`
+   defcustom DONE — offsets are symbol references, and
+   `ron-ts-mode-custom-indent-offset` plus
+   `ron-ts-mode-indent-offset-is-not-frozen` lock it in.
 2. `negative` sign coloring RESOLVED (was item 2) — kept negation-char,
    locked in by `ron-ts-mode-font-lock-negative-number`.
 3. `:source`/`:copy-queries` Nix wiring (item 1) — build-level, slow to

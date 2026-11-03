@@ -219,13 +219,29 @@ inserts column-0 content and runs `indent-region', so it exercises
       (should (= (current-indentation) 4)))))
 
 (ert-deftest ron-ts-mode-custom-indent-offset ()
-  "Custom indent offset is respected."
+  "A buffer-local offset drives the live indent engine.
+The offset is set with `setq-local' AFTER mode activation, and the input
+starts at column 0, so only a ruleset that reads the variable at indent
+time can pass."
   (skip-unless (treesit-ready-p 'ron))
-  (ron-ts-mode-test--with-ron-buffer "Position(\n  x: 1.0,\n)\n"
-    (let ((ron-ts-mode-indent-offset 2))
-      (goto-char (point-min))
-      (forward-line 1)
-      (should (= (current-indentation) 2)))))
+  (ron-ts-mode-test--with-ron-buffer "Position(\nx: 1.0,\n)\n"
+    (setq-local ron-ts-mode-indent-offset 2)
+    (indent-region (point-min) (point-max))
+    (should (equal (buffer-string)
+                   "Position(\n  x: 1.0,\n)\n"))))
+
+(ert-deftest ron-ts-mode-indent-offset-is-not-frozen ()
+  "Changing the offset after activation affects later indentation."
+  (skip-unless (treesit-ready-p 'ron))
+  (ron-ts-mode-test--with-ron-buffer "Config(\nfullscreen: false,\n)\n"
+    (setq-local ron-ts-mode-indent-offset 2)
+    (indent-region (point-min) (point-max))
+    (should (equal (buffer-string)
+                   "Config(\n  fullscreen: false,\n)\n"))
+    (setq-local ron-ts-mode-indent-offset 8)
+    (indent-region (point-min) (point-max))
+    (should (equal (buffer-string)
+                   "Config(\n        fullscreen: false,\n)\n"))))
 
 ;;; Comments
 

@@ -113,21 +113,27 @@ other two are mode-specific supplements and deviations.")
 ;; ── Indentation ────────────────────────────────────────────────────
 
 (defvar ron-ts-mode--indent-rules
-  `((ron
+  '((ron
      ((parent-is "source_file") column-0 0)
      ((node-is "}") parent-bol 0)
      ((node-is ")") parent-bol 0)
      ((node-is "]") parent-bol 0)
-     ((parent-is "struct") parent-bol ,ron-ts-mode-indent-offset)
-     ((parent-is "struct_entry") parent-bol ,ron-ts-mode-indent-offset)
-     ((parent-is "map") parent-bol ,ron-ts-mode-indent-offset)
-     ((parent-is "array") parent-bol ,ron-ts-mode-indent-offset)
-     ((parent-is "tuple") parent-bol ,ron-ts-mode-indent-offset)
+     ((parent-is "struct") parent-bol ron-ts-mode-indent-offset)
+     ((parent-is "struct_entry") parent-bol ron-ts-mode-indent-offset)
+     ((parent-is "map") parent-bol ron-ts-mode-indent-offset)
+     ((parent-is "array") parent-bol ron-ts-mode-indent-offset)
+     ((parent-is "tuple") parent-bol ron-ts-mode-indent-offset)
      ((and (parent-is "map_entry")
            (not (or (node-is ":") (node-is ","))))
-      parent-bol ,ron-ts-mode-indent-offset)
+      parent-bol ron-ts-mode-indent-offset)
      (no-node parent-bol 0)))
-  "Tree-sitter indentation rules for RON.")
+  "Tree-sitter indentation rules for RON.
+
+The offset slots name the variable `ron-ts-mode-indent-offset' instead of
+holding a number.  The indent engine calls `symbol-value' on a symbol in
+that slot each time it indents, so the defcustom stays live for buffers,
+for `setq-local', for directory-local values, and for `customize'.  Do not
+splice the value here: a backquote splice freezes it at load time.")
 
 ;; ── Imenu ──────────────────────────────────────────────────────────
 
