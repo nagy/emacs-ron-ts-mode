@@ -16,7 +16,8 @@ AGPL-3.0-or-later, while the mirrored upstream queries stay MIT.
 
 ## Build and test
 
-- `nix flake check` — the ERT suite against the installed package, plus treefmt.
+- `nix flake check` — the gate. It runs the suite against the installed package,
+  so the check exercises the shipped artifact.
 - `nix build` — the package. Run before done.
 - `nix develop` — dev shell with the grammar-enabled Emacs. `nix-shell` no longer
   works.
