@@ -93,7 +93,7 @@
           # Runs the ERT suite against the *installed* package, not the
           # checkout.  The package build already byte-compiles.
           checks.default =
-            pkgs.runCommand "ron-ts-mode-ert"
+            pkgs.runCommandLocal "ron-ts-mode-ert"
               {
                 nativeBuildInputs = [
                   emacsWithGrammars
