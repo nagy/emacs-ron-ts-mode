@@ -57,6 +57,7 @@
 
           ron-ts-mode = melpaBuild {
             pname = "ron-ts-mode";
+            preferLocalBuild = true;
             inherit src;
             version = "0-unstable-${date}";
 
