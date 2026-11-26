@@ -49,7 +49,8 @@
 
           # Grammar in the Emacs closure, so `treesit-ready-p 'ron` succeeds
           # offline.  `with-all-grammars` would link ~477 parsers (~1.3 GiB).
-          emacsWithGrammars = pkgs.emacs31.pkgs.withPackages (epkgs: [
+          emacsPkgs = pkgs.emacs31.pkgs;
+          emacsWithGrammars = emacsPkgs.withPackages (epkgs: [
             (epkgs.treesit-grammars.with-grammars (grammars: [ grammars.tree-sitter-ron ]))
           ]);
 
@@ -100,12 +101,57 @@
                   emacsWithGrammars
                   pkgs.writableTmpDirAsHomeHook
                 ];
+                # The store copy of test/ is what the glob below expands.
+                testDir = ./test;
               }
               ''
+                # printf repeats "-l %s" per match.  failglob makes an empty
+                # glob a shell error, so the || guard fires even without
+                # `set -e'.  Restore the default right after: later commands
+                # must keep default glob semantics.  The unquoted $test_args
+                # is intentional: the words must split into -l <file> pairs,
+                # which is safe because test file names never contain spaces.
+                shopt -s failglob
+                test_args=$(printf -- "-l %s " "$testDir"/*-test.el) || {
+                  echo 'no tests matched test/*-test.el' >&2
+                  exit 1
+                }
+                shopt -u failglob
                 emacs --batch \
                   -L ${config.packages.ron-ts-mode}/share/emacs/site-lisp/elpa/ron-ts-mode-* \
-                  -l ${src}/ron-ts-mode-tests.el \
+                  $test_args \
                   -f ert-run-tests-batch-and-exit
+                touch $out
+              '';
+
+          # checkdoc and package-lint catch what byte-compilation cannot.
+          # They lint test/ too, so tests keep the same header and prefix rules
+          # as the code under test.  package-lint needs `ron' registered as a
+          # sane prefix: the defgroup is shorter than the file name suggests.
+          checks.lint =
+            pkgs.runCommand "ron-ts-mode-lint"
+              {
+                nativeBuildInputs = [
+                  (emacsPkgs.withPackages (epkgs: [ epkgs.package-lint ]))
+                  pkgs.writableTmpDirAsHomeHook
+                ];
+                src = self;
+              }
+              ''
+                # The flake source already carries test/, but copy it instead
+                # of linting the read-only store tree in place.
+                cp -r "$src"/. .
+                emacs --batch -l package-lint \
+                  --eval '(setq package-lint-main-file "ron-ts-mode.el")' \
+                  --eval '(setq package-lint--sane-prefixes (concat package-lint--sane-prefixes "\\|ron"))' \
+                  -f package-lint-batch-and-exit \
+                  *.el test/*.el
+                # checkdoc exits 0 on findings, so gate on non-empty output.
+                lint_log=$(emacs --batch -l checkdoc \
+                  --eval '(setq checkdoc-arguments-in-order-flag t)' \
+                  --eval '(mapc (lambda (f) (checkdoc-file f)) command-line-args-left)' \
+                  *.el test/*.el 2>&1)
+                if [ -n "$lint_log" ]; then printf '%s\n' "$lint_log"; exit 1; fi
                 touch $out
               '';
 

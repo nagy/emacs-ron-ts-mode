@@ -1,4 +1,4 @@
-;;; ron-ts-mode-tests.el --- Tests for ron-ts-mode -*- lexical-binding: t -*-
+;;; ron-ts-mode-test.el --- Tests for ron-ts-mode -*- lexical-binding: t -*-
 
 ;; Copyright (C) 2026  Daniel Nagy
 
@@ -18,7 +18,10 @@
 
 ;; To run:
 ;;
-;;   emacs --batch -L . -l ron-ts-mode-tests.el -f ert-run-tests-batch-and-exit
+;;   emacs --batch -L . -l test/ron-ts-mode-test.el \
+;;     -f ert-run-tests-batch-and-exit
+
+;;; Code:
 
 (require 'ron-ts-mode)
 (require 'ert)
@@ -297,5 +300,5 @@ Nested entries are (NAME MARKER CHILDREN...) or (NAME . MARKER)."
       (should (treesit-node-descendant-for-range
                root (point-min) (point-max) "enum_variant")))))
 
-(provide 'ron-ts-mode-tests)
-;;; ron-ts-mode-tests.el ends here
+(provide 'ron-ts-mode-test)
+;;; ron-ts-mode-test.el ends here
