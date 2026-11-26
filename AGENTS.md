@@ -103,5 +103,3 @@ Bundled queries: `highlights.scm`, `indents.scm`, `injections.scm`, `folds.scm`,
 - Close the `:source`/`:copy-queries` wiring in `flake.nix`, or drop the
   `:source` argument. The queries never land where the generic mode looks, which
   is why the transcription exists. (Audit 2026-08, tree-sitter-ron 0.2.0.)
-- Decide whether the AGPL-3.0-or-later license needs a note about the MIT
-  queries it transcribes.

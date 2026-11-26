@@ -34,17 +34,24 @@
 ;;   <https://github.com/tree-sitter-grammars/tree-sitter-ron>
 ;;
 ;; The grammar ships standard query files (highlights.scm, indents.scm,
-;; injections.scm, folds.scm, locals.scm), so this mode builds on Emacs
-;; 31's `define-treesit-generic-mode' for the basics and supplements
-;; with Elisp-level font-lock rules, indentation rules, and Imenu
-;; settings.
+;; injections.scm, folds.scm, locals.scm).  Emacs 31's
+;; `define-treesit-generic-mode' supplies the parser, the auto-mode
+;; entry and the comment syntax, but it loads query files only from
+;; ~/.emacs.d/tree-sitter/queries/ron/, which is empty in a normal
+;; install.  The font-lock base is therefore the transcription of the
+;; grammar's highlights.scm that lives in this file, next to Elisp-level
+;; indentation rules and Imenu settings.
 ;;
 ;; Setup:
 ;;
 ;;   (require 'ron-ts-mode)
 ;;
-;; The mode auto-registers for .ron files.  The tree-sitter grammar is
-;; installed automatically on first use.
+;; The mode auto-registers for .ron files.  The grammar is installed on
+;; first use only when `treesit-auto-install-grammar' is non-nil (its
+;; default asks the user first), so in batch or Nix builds the grammar
+;; must already be on `treesit-extra-load-path' or in
+;; ~/.emacs.d/tree-sitter/.  Without it the buffer still opens, but
+;; font-lock and indentation stay off.
 
 ;;; Code:
 
@@ -175,7 +182,7 @@ RON is a data format that closely mirrors Rust's type system.
 See <https://github.com/ron-rs/ron> for the specification.
 
 This mode provides:
-  - Tree-sitter syntax highlighting (grammar queries + Elisp rules)
+  - Tree-sitter syntax highlighting (the transcribed grammar queries)
   - Scope-based indentation
   - Imenu structural navigation
 
