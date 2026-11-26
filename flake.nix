@@ -37,7 +37,6 @@
           ...
         }:
         let
-          inherit (pkgs.emacsPackages) melpaBuild;
 
           # Nix sets `lastModifiedDate` for git checkouts, so the version
           # tracks commits.  melpaBuild wants `<version>-unstable-YYYY-MM-DD`.
@@ -56,37 +55,50 @@
 
           src = self; # Nix filters `.git` and untracked paths.
 
-          ron-ts-mode = melpaBuild {
-            pname = "ron-ts-mode";
-            preferLocalBuild = true;
-            inherit src;
-            version = "0-unstable-${date}";
+          # Overridable, so a consumer can swap the Emacs or the package
+          # set: inputs.emacs-ron-ts-mode.packages.${system}.ron-ts-mode.override
+          # { emacs = pkgs.emacs31-nox; }
+          ron-ts-mode = lib.makeOverridable (
+            {
+              # The grammar rides in the Emacs, so this is the argument that
+              # moves both.
+              emacs ? emacsWithGrammars,
+              emacsPackages ? pkgs.emacsPackagesFor emacs,
+              melpaBuild ? emacsPackages.melpaBuild,
+              # The flake passes this, so a plain import stays explicit.
+              version,
+            }:
+            melpaBuild {
+              pname = "ron-ts-mode";
+              preferLocalBuild = true;
+              inherit src version;
 
-            # melpaBuild propagates this Emacs, so the grammar ships too.
-            emacs = emacsWithGrammars;
+              # melpaBuild propagates this Emacs, so the grammar ships too.
+              inherit emacs;
 
-            turnCompilationWarningToError = true;
+              turnCompilationWarningToError = true;
 
-            meta = {
-              description = "Tree-sitter major mode for RON (Rusty Object Notation)";
-              longDescription = ''
-                ron-ts-mode provides syntax highlighting, indentation, and
-                Imenu navigation for RON (Rusty Object Notation) files using
-                tree-sitter.
+              meta = {
+                description = "Tree-sitter major mode for RON (Rusty Object Notation)";
+                longDescription = ''
+                  ron-ts-mode provides syntax highlighting, indentation, and
+                  Imenu navigation for RON (Rusty Object Notation) files using
+                  tree-sitter.
 
-                Built on Emacs 31's `define-treesit-generic-mode', it supplies
-                Elisp-level font-lock rules (a transcription of the grammar's
-                bundled highlights.scm plus deliberate deviations), simple
-                indent rules, and Imenu settings.  Comment support, parser
-                creation, and `auto-mode-alist` registration come from the
-                generic mode.
-              '';
-              license = lib.licenses.agpl3Plus;
-              homepage = "https://github.com/nagy/ron-ts-mode";
-              maintainers = with lib.maintainers; [ nagy ];
-              platforms = lib.platforms.linux;
-            };
-          };
+                  Built on Emacs 31's `define-treesit-generic-mode', it supplies
+                  Elisp-level font-lock rules (a transcription of the grammar's
+                  bundled highlights.scm plus deliberate deviations), simple
+                  indent rules, and Imenu settings.  Comment support, parser
+                  creation, and `auto-mode-alist` registration come from the
+                  generic mode.
+                '';
+                license = lib.licenses.agpl3Plus;
+                homepage = "https://github.com/nagy/ron-ts-mode";
+                maintainers = with lib.maintainers; [ nagy ];
+                platforms = lib.platforms.linux;
+              };
+            }
+          ) { version = "0-unstable-${date}"; };
         in
         {
           packages.ron-ts-mode = ron-ts-mode;
