@@ -66,6 +66,10 @@
 
 (defvar ron-ts-mode--font-lock-rules
   ;; The grammar's bundled highlights.scm, transcribed as a real feature.
+  ;; The transcription comes from tree-sitter-ron
+  ;; <https://github.com/tree-sitter-grammars/tree-sitter-ron>, which is
+  ;; published under the MIT license; that notice is preserved here while
+  ;; the package as a whole stays AGPL-3.0-or-later.
   ;; We do NOT rely on `define-treesit-generic-mode' loading it: that only
   ;; looks in ~/.emacs.d/tree-sitter/queries/<lang>/, which is empty in
   ;; typical installs (see AGENTS.md).  Capture names are converted to their
