@@ -16,11 +16,12 @@
 ;; License along with this file.  If not, see
 ;; <https://www.gnu.org/licenses/>.
 
-;; Author: Daniel Nagy
+;; Author: Daniel Nagy <danielnagy@posteo.de>
 ;; Version: 0.1.0
 ;; Keywords: languages, tools
 ;; Package-Requires: ((emacs "31.1"))
 ;; URL: https://github.com/nagy/ron-ts-mode
+;; SPDX-License-Identifier: AGPL-3.0-or-later
 
 ;;; Commentary:
 

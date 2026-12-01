@@ -11,19 +11,22 @@ while the transcribed upstream queries stay MIT.
 
 - `ron-ts-mode.el` — the mode: font-lock rules, indent rules, activation, Imenu.
 - `test/ron-ts-mode-test.el` — ERT suite: faces, indentation, Imenu, activation.
-- `flake.nix` — `melpaBuild` package, grammar wiring, checks, devShell, treefmt.
+- `flake.nix` — the `ron-ts-mode` block of the house `common` input: grammar
+  wiring, package build, ERT check, package-lint, checkdoc, devShell, treefmt.
 
 ## Build and test
 
-- `nix flake check` — the gate. Run it before done.
+- `nix flake check` — the gate. Run it before done. The package build
+  byte-compiles with warnings as errors, byte-compiles the suite and runs the
+  ERT tests; `checks.lint` gates package-lint and checkdoc.
 - `nix build` — the package.
 - `nix develop` — shell with the grammar-enabled Emacs. `nix-shell` no longer
   works.
-- `nix fmt` — nixfmt through treefmt.
+- `nix fmt` — the house treefmt settings; only nixfmt matches a file here.
 - `emacs --batch -L . -l test/ron-ts-mode-test.el -f
   ert-run-tests-batch-and-exit` — fast loop. Run it inside `nix develop`: under a
   plain `emacs -Q` the grammar is missing and every test skips silently.
-- One suite per source file, `test/<unit>-test.el`. The check globs
+- One suite per source file, `test/<unit>-test.el`. The ERT phase globs
   `test/*-test.el`, so a new suite needs no flake edit.
 
 ## Architecture
@@ -76,12 +79,17 @@ Bundled queries: `highlights.scm`, `indents.scm`, `injections.scm`, `folds.scm`,
   `(struct_entry (identifier) @cap)`, maps match
   `(map_entry (enum_variant (identifier) @cap))`.
 - Never silence a byte-compile warning. Fix it. The gate passes a silence.
-- Point `checks.default` at the installed package, not the checkout, so the gate
-  exercises the shipped artifact.
+- The ERT phase runs inside the package build against the byte-compiled
+  sources, so `checks.ron-ts-mode` gates exactly the artifact the flake ships.
+  There is no separate `checks.default`.
 - Use `treesit-grammars.with-grammars` with the single `ron` grammar, never
   `with-all-grammars`: that one links about 477 parsers (about 1.3 GiB).
-- Keep `src = self`. It is already git-filtered, so `lib.cleanSource` adds a
-  second filter that can hide a new file from the checks.
+- Keep the grammar in both `packageRequires` and `buildRequires`. The mode is
+  useless without its parser, so it travels with the package; the ERT phase and
+  the devShell wrapper are built from `buildRequires` alone, and a suite without
+  the parser skips every treesit-dependent test.
+- Keep `src = ./.`. The `common` module applies `lib.cleanSource` itself, so a
+  second filter here can hide a new file from the checks.
 - Do not set `HOME` by hand. `pkgs.writableTmpDirAsHomeHook` gives Emacs a
   per-derivation one.
 
@@ -100,6 +108,6 @@ Bundled queries: `highlights.scm`, `indents.scm`, `injections.scm`, `folds.scm`,
 - Re-verify mode-activation ordering after any change to how `highlights.scm`
   loads. The mode body runs before `treesit-major-mode-setup`, which builds
   `font-lock-keywords` from `treesit-font-lock-feature-list` at that point.
-- Close the `:source`/`:copy-queries` wiring in `flake.nix`, or drop the
+- Close the `:source`/`:copy-queries` wiring in `ron-ts-mode.el`, or drop the
   `:source` argument. The queries never land where the generic mode looks, which
   is why the transcription exists. (Audit 2026-08, tree-sitter-ron 0.2.0.)
